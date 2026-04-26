@@ -44,3 +44,55 @@ root = selected[0]
 output_path = os.path.join(cmds.workspace(q=True, rd=True), "shader_mapping.json")
 
 export_shader_mapping(root, output_path)
+
+
+
+
+
+
+
+
+
+
+
+
+
+import maya.cmds as cmds
+import json
+
+def safe_assign_shader(mesh, shader):
+    if not cmds.objExists(shader):
+        print("Shader not found:", shader)
+        return
+
+    # 找或创建 shadingEngine
+    sg = cmds.listConnections(shader, type='shadingEngine')
+    if sg:
+        sg = sg[0]
+    else:
+        sg = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name=shader + "SG")
+        cmds.connectAttr(shader + ".outColor", sg + ".surfaceShader", force=True)
+
+    # assign
+    try:
+        cmds.sets(mesh, e=True, forceElement=sg)
+    except Exception as e:
+        print("Assign failed:", mesh, e)
+
+
+def import_shader_mapping(json_path):
+    with open(json_path, "r") as f:
+        data = json.load(f)
+
+    for mesh, shader in data.items():
+        if not cmds.objExists(mesh):
+            print("Mesh not found:", mesh)
+            continue
+
+        safe_assign_shader(mesh, shader)
+
+    print("Done.")
+
+
+# 用法
+import_shader_mapping("你的json路径")
